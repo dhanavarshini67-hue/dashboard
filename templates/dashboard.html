@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Food Price Trend and Inflation Analysis</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f0f4f8;
+            color: #24332b;
+        }
+
+        header {
+            background: #166534;
+            color: white;
+            text-align: center;
+            padding: 25px;
+        }
+
+        header h1 {
+            margin: 0 0 10px;
+        }
+
+        .container {
+            width: 95%;
+            max-width: 1400px;
+            margin: auto;
+            padding: 20px 0;
+        }
+
+        .filters {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        select, button {
+            padding: 10px 15px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        button {
+            background: #15803d;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #14532d;
+        }
+
+        .kpi-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .kpi-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 5px solid #16a34a;
+            box-shadow: 0 2px 8px #00000012;
+        }
+
+        .kpi-card h3 {
+            font-size: 16px;
+            color: #555;
+        }
+
+        .kpi-card h2 {
+            color: #166534;
+            font-size: 25px;
+        }
+
+        .chart-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .chart-card, .table-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 8px #00000012;
+            min-width: 0;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .chart-area {
+            position: relative;
+            height: 300px;
+        }
+
+        .table-card {
+            margin-top: 20px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #166534;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background: #f0fdf4;
+        }
+
+        footer {
+            background: #166534;
+            color: white;
+            text-align: center;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        #status {
+            color: #a16207;
+        }
+
+        @media (max-width: 768px) {
+            .kpi-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .chart-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Food Price Trend and Inflation Analysis</h1>
+    <p>Monthly Food Retail Prices in India</p>
+</header>
+
+<div class="container">
+
+    <!-- FILTERS -->
+
+    <div class="filters">
+
+        <label for="food">Food Commodity:</label>
+
+        <select id="food">
+            <option value="all">All Foods</option>
+        </select>
+
+        <label for="year">Year:</label>
+
+        <select id="year">
+            <option value="all">All Years</option>
+        </select>
+
+        <button onclick="updateDashboard()">
+            Apply Filter
+        </button>
+
+        <button onclick="resetFilters()">
+            Reset
+        </button>
+
+    </div>
+
+    <p id="status">Loading dashboard data...</p>
+
+    <!-- KPI CARDS -->
+
+    <div class="kpi-container">
+
+        <div class="kpi-card">
+            <h3>Average Food Price</h3>
+            <h2 id="avgPrice">--</h2>
+        </div>
+
+        <div class="kpi-card">
+            <h3>Highest Food Price</h3>
+            <h2 id="maxPrice">--</h2>
+        </div>
+
+        <div class="kpi-card">
+            <h3>Lowest Food Price</h3>
+            <h2 id="minPrice">--</h2>
+        </div>
+
+        <div class="kpi-card">
+            <h3>Average YoY Change</h3>
+            <h2 id="inflation">--</h2>
+        </div>
+
+    </div>
+
+    <!-- CHARTS -->
+
+    <div class="chart-container">
+
+        <div class="chart-card full-width">
+            <h2>Monthly Food Price Trend</h2>
+            <div class="chart-area">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h2>Commodity-wise Average Price</h2>
+            <div class="chart-area">
+                <canvas id="groupChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h2>Inflation Trend (YoY %)</h2>
+            <div class="chart-area">
+                <canvas id="inflationChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card full-width">
+            <h2>Food Price Scatter Plot</h2>
+            <div class="chart-area">
+                <canvas id="scatterChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- DATA TABLE -->
+
+    <div class="table-card">
+
+        <h2>Monthly Food Price Data</h2>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Month</th>
+                    <th>Commodity</th>
+                    <th>Price</th>
+                    <th>MoM (%)</th>
+                    <th>YoY (%)</th>
+                </tr>
+            </thead>
+
+            <tbody id="tableBody"></tbody>
+        </table>
+
+    </div>
+
+</div>
+
+<footer>
+    Food Price Trend and Inflation Analysis |
+    Source: Kaggle
+</footer>
+
+<script>
+
+let allData = [];
+let charts = {};
+
+// =====================================
+// 1. LOAD DATA FROM FLASK
+// =====================================
+
+async function loadData() {
+
+    try {
+
+        const response = await fetch("/api/data");
+
+        if (!response.ok) {
+            throw new Error("API unavailable");
+        }
+
+        allData = await response.json();
+
+        if (!Array.isArray(allData) || allData.length === 0) {
+            throw new Error("No dataset records received");
+        }
+
+        allData.sort((a, b) =>
+            a.Month.localeCompare(b.Month)
+        );
+
+        populateFilters();
+
+        document.getElementById("status").textContent =
+            "Dataset loaded successfully: " +
+            allData.length + " records";
+
+        updateDashboard();
+
+    } catch (error) {
+
+        console.error(error);
+
+        document.getElementById("status").textContent =
+            "Error: " + error.message;
+
+    }
+
+}
+
+// =====================================
+// 2. POPULATE FILTERS
+// =====================================
+
+function populateFilters() {
+
+    const food = document.getElementById("food");
+    const year = document.getElementById("year");
+
+    const foods = [...new Set(
+        allData.map(row => row.Food)
+    )].sort();
+
+    const years = [...new Set(
+        allData.map(row => row.Month.substring(0, 4))
+    )].sort();
+
+    foods.forEach(item => {
+        food.add(new Option(item, item));
+    });
+
+    years.forEach(item => {
+        year.add(new Option(item, item));
+    });
+
+}
+
+// =====================================
+// 3. FORMAT NUMBERS
+// =====================================
+
+function format(value) {
+
+    if (value == null || !Number.isFinite(Number(value))) {
+        return "--";
+    }
+
+    return Number(value).toFixed(2);
+
+}
+
+// =====================================
+// 4. AVERAGE FUNCTION
+// =====================================
+
+function average(values) {
+
+    if (values.length === 0) {
+        return null;
+    }
+
+    return values.reduce((a, b) => a + b, 0)
+        / values.length;
+
+}
+
+// =====================================
+// 5. GROUP DATA
+// =====================================
+
+function groupData(data, key, value) {
+
+    const groups = new Map();
+
+    data.forEach(row => {
+
+        if (row[value] == null) return;
+
+        const number = Number(row[value]);
+
+        if (!Number.isFinite(number)) return;
+
+        const name = row[key];
+
+        if (!groups.has(name)) {
+            groups.set(name, []);
+        }
+
+        groups.get(name).push(number);
+
+    });
+
+    return [...groups.entries()]
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([name, values]) => ({
+            name: name,
+            value: average(values)
+        }));
+
+}
+
+// =====================================
+// 6. CREATE CHART
+// =====================================
+
+function createChart(id, type, labels, values, label, color) {
+
+    if (charts[id]) {
+        charts[id].destroy();
+    }
+
+    charts[id] = new Chart(
+        document.getElementById(id),
+        {
+            type: type,
+
+            data: {
+                labels: labels,
+
+                datasets: [{
+                    label: label,
+                    data: values,
+                    backgroundColor: color,
+                    borderColor: color,
+                    borderWidth: 2,
+                    tension: 0.3
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        }
+    );
+
+}
+
+// =====================================
+// 7. UPDATE DASHBOARD
+// =====================================
+
+function updateDashboard() {
+
+    const food = document.getElementById("food").value;
+    const year = document.getElementById("year").value;
+
+    const data = allData.filter(row =>
+
+        (food === "all" || row.Food === food) &&
+
+        (year === "all" || row.Month.startsWith(year))
+
+    );
+
+    // PRICE VALUES
+
+    const prices = data
+        .filter(row => row.Price != null)
+        .map(row => Number(row.Price))
+        .filter(Number.isFinite);
+
+    // YOY VALUES
+
+    const yoy = data
+        .filter(row => row.YoY_Change != null)
+        .map(row => Number(row.YoY_Change))
+        .filter(Number.isFinite);
+
+    // =================================
+    // 8. KPI CALCULATIONS
+    // =================================
+
+    document.getElementById("avgPrice").textContent =
+        format(average(prices));
+
+    document.getElementById("maxPrice").textContent =
+        prices.length ? format(Math.max(...prices)) : "--";
+
+    document.getElementById("minPrice").textContent =
+        prices.length ? format(Math.min(...prices)) : "--";
+
+    document.getElementById("inflation").textContent =
+        yoy.length ? format(average(yoy)) + "%" : "--";
+
+    // =================================
+    // 9. MONTHLY PRICE TREND
+    // =================================
+
+    const monthly = groupData(data, "Month", "Price");
+
+    createChart(
+        "trendChart",
+        "line",
+        monthly.map(row => row.name),
+        monthly.map(row => row.value),
+        "Average Food Price",
+        "#16a34a"
+    );
+
+    // =================================
+    // 10. COMMODITY-WISE PRICE
+    // =================================
+
+    const grouped = groupData(data, "Food", "Price");
+
+    createChart(
+        "groupChart",
+        "bar",
+        grouped.map(row => row.name),
+        grouped.map(row => row.value),
+        "Average Price",
+        "#0d9488"
+    );
+
+    // =================================
+    // 11. INFLATION TREND
+    // =================================
+
+    const inflation = groupData(data, "Month", "YoY_Change");
+
+    createChart(
+        "inflationChart",
+        "line",
+        inflation.map(row => row.name),
+        inflation.map(row => row.value),
+        "Average YoY Change (%)",
+        "#ea580c"
+    );
+
+    // =================================
+    // 12. SCATTER PLOT
+    // =================================
+
+    if (charts.scatterChart) {
+        charts.scatterChart.destroy();
+    }
+
+    const points = data
+        .filter(row => row.Price != null)
+        .map(row => ({
+            x: row.Month,
+            y: Number(row.Price)
+        }));
+
+    charts.scatterChart = new Chart(
+        document.getElementById("scatterChart"),
+        {
+            type: "scatter",
+
+            data: {
+                datasets: [{
+                    label: "Food Retail Price",
+                    data: points,
+                    backgroundColor: "#2563eb"
+                }]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                scales: {
+                    x: {
+                        type: "category",
+                        labels: [...new Set(
+                            points.map(point => point.x)
+                        )].sort(),
+
+                        title: {
+                            display: true,
+                            text: "Month"
+                        }
+                    },
+
+                    y: {
+                        title: {
+                            display: true,
+                            text: "Price"
+                        }
+                    }
+                }
+            }
+        }
+    );
+
+    // =================================
+    // 13. DISPLAY TABLE
+    // =================================
+
+    displayTable(data);
+
+}
+
+// =====================================
+// 14. DISPLAY DATA TABLE
+// =====================================
+
+function displayTable(data) {
+
+    const tbody = document.getElementById("tableBody");
+
+    tbody.replaceChildren();
+
+    data.forEach(row => {
+
+        const tr = document.createElement("tr");
+
+        const values = [
+            row.Month,
+            row.Food,
+            format(row.Price),
+
+            row.MoM_Change == null
+                ? "--" : format(row.MoM_Change) + "%",
+
+            row.YoY_Change == null
+                ? "--" : format(row.YoY_Change) + "%"
+        ];
+
+        values.forEach(value => {
+
+            const td = document.createElement("td");
+
+            td.textContent = value;
+
+            tr.appendChild(td);
+
+        });
+
+        tbody.appendChild(tr);
+
+    });
+
+}
+
+// =====================================
+// 15. RESET FILTERS
+// =====================================
+
+function resetFilters() {
+
+    document.getElementById("food").value = "all";
+
+    document.getElementById("year").value = "all";
+
+    updateDashboard();
+
+}
+
+// =====================================
+// 16. START DASHBOARD
+// =====================================
+
+loadData();
+
+</script>
+
+</body>
+</html>
