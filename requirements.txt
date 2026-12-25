@@ -1,2 +1,4 @@
 Flask
 Pandas
+numpy
+gunicorn
